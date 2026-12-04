@@ -84,8 +84,8 @@ const short ignkillactive = 			1;				// 28. fuelcut will be used, this can be ch
 const short killtimedivider = 			2560;
 const unsigned char	 DSMSELECTED =				0;		// 0x55420 Set this to 0x1 for DSM2 or 0x2 for DSM1 or use directly DSM1 / DSM2
 /*
-	Constants 
-*/ 
+	Constants
+*/
 #define ACTIVE 							1			/* internal const for the program */
 #define DEACTIVE 						0			/* internal const for the program */
 #define CUTACTIVE 						0x3			/* Bitflag for setting the cut active for ecu fuelcut variable, both soft and harduct */
@@ -101,7 +101,7 @@ void shiftermain(void)
 
 	/*
 		First time only initialization of internal variables. Ram is inizialized to zero values after hw boot. assumed as its in gen1 so.
-	*/		
+	*/
  	if (initialized != 1)
   		{
    			initialized= 1;
@@ -112,7 +112,7 @@ void shiftermain(void)
 	/*
 		As the each cycle this program is run is twice on every revolution we need to adjust the kill time
 		to be multiplied by rpm. ECU_RPM / 2.56 is the real rpm.
-	*/		
+	*/
     if (((ECU_AD_GPS >> 2)  <=  SHIFTERACTIVE ) || ((PORT3 & DSMSELECTED) != 0))
  		{
 
@@ -174,35 +174,35 @@ void shiftermain(void)
 	/*
 		Main logic for processing fuel/ignitionkill function.
 	*/
- 	if( killflag == ACTIVE ) 
+ 	if( killflag == ACTIVE )
  		{
 			/*
 				Hold the killflag active until minimum duration of kill time is reached.
 				When reaching the duration of kill time set kill deactive and set killcount
-				to delay calculation mode that must be reached before next kill initialization. 
+				to delay calculation mode that must be reached before next kill initialization.
 			*/
-     		killcount += 1;          
+     		killcount += 1;
      		if( killcount  >= duration_kill)
      			{
          			killflag = DEACTIVE;
-         			killcount = killcountdelay; 
+         			killcount = killcountdelay;
      			}
  		}
- 	else                          
+ 	else
  		{
-     		if( killcount > 0 )       
+     		if( killcount > 0 )
      			{
 					/*
 						Killswitch delay calculation mode, count from killcountdelay backwards
-						waiting for the next killswitch cycle. The delay is calculated only 
+						waiting for the next killswitch cycle. The delay is calculated only
 						when killswitch is not depressed.
 					*/
-         			if( killswitch != ACTIVE )  
+         			if( killswitch != ACTIVE )
          				{
              				killcount -= 1 ;
          				}
      			}
-     		else                   
+     		else
      				{
 					/*
 						Killcount is zero, a new kill cycle can be initialized.
@@ -211,7 +211,7 @@ void shiftermain(void)
          				{
              				killcountactive += 1;
              				if( killcountactive >= minkillactive )
-								/* 
+								/*
 									If minimum killflag active time reached then activate kill
 									and reset the killswitch counter back to zero.
 								*/
@@ -222,7 +222,7 @@ void shiftermain(void)
          				}
          			else
          				{
-             				killcountactive = DEACTIVE;  
+             				killcountactive = DEACTIVE;
 							/*
 								Only set previousgear when you know that the GPS has stabilized enough after previous kill cycle
 							*/
@@ -234,20 +234,20 @@ void shiftermain(void)
 	/*
 		Use fuelcut only if parametrized to do so.
 		Set the fuelkill on if KillFlag indicates that kill is active.
-	*/		
+	*/
 	if (fuelkillactive == ACTIVE)
-		if ( killflag == ACTIVE) 
-			{ 
-				ECU_KillFlag = ECU_KillFlag | CUTACTIVE; 
+		if ( killflag == ACTIVE)
+			{
+				ECU_KillFlag = ECU_KillFlag | CUTACTIVE;
 			}
 
-	/*
-		This is the overboost limit that is checked if boostfuel module is loaded.
-	*/			
-	if ((BOOSTACTIVE != 0xFF ) && (overboost != 0))
-			{ 
-				ECU_KillFlag = ECU_KillFlag | CUTACTIVE; 
-			}
+//	/*
+//		This is the overboost limit that is checked if boostfuel module is loaded.
+//	*/
+//	if ((BOOSTACTIVE != 0xFF ) && (overboost != 0))
+//			{
+//				ECU_KillFlag = ECU_KillFlag | CUTACTIVE;
+//			}
 
 
 /*
@@ -265,14 +265,14 @@ void shiftermain(void)
 /*
 		Use igncut only if parametrized to do so.
 		Set the ignitionkill on if KillFlag indicates that kill is active.
-*/		
+*/
 #pragma SECTION P IGNCODE //0x5DE00 Gixxer Check this after compiling the code
 void ignmain(void)
 {
 	if (ignkillactive == ACTIVE)
-			if ( killflag == ACTIVE) 
-			{ 
-				IGN_KillFlag = IGN_KillFlag | CUTACTIVE; 
+			if ( killflag == ACTIVE)
+			{
+				IGN_KillFlag = IGN_KillFlag | CUTACTIVE;
 			}
 
 
@@ -282,4 +282,3 @@ void ignmain(void)
 	" jmp R14 \n"
 	);
 }
-	

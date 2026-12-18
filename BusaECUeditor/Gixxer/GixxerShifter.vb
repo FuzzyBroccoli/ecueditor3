@@ -30,7 +30,10 @@ Public Class GixxerShifter
     Dim minkillactive As Integer = gixxer_shifter_ADJ + &H16
     Dim killcountdelay As Integer = gixxer_shifter_ADJ + &H18
     Dim SHIFTER2VERSION As Integer = 100
-    Dim shiftercodelenght As Integer = &H60F2F - &H60800  'lenght of the shifter code in bytes for clearing the memory, check this !!!
+    ' K9 payload: 1,840 bytes; address range 0x60800-0x60F2F.
+    ' K7/K8 payload: 1,328 bytes; address range 0x5D900-0x5DE2F.
+    Dim shiftercodelenghtK9 As Integer = &H730
+    Dim shiftercodelenghtK7 As Integer = &H530
     Dim timerconst = 1 / 1.28
     Dim initiating As Boolean = True
 
@@ -56,13 +59,13 @@ Public Class GixxerShifter
             C_shifter_activation.Text = "Shifter active"
             If (ReadFlashByte(gixxer_shifter_ADJ) = &HFF) Then
                 modify_original_ECU_code(True)
-                shifter_code_in_memory(True, shiftercodelenght)
+                shifter_code_in_memory(True)
             End If
             read_shifter_settings()
         Else
             C_shifter_activation.Text = "Shifter not active"
             modify_original_ECU_code(False)
-            shifter_code_in_memory(False, shiftercodelenght)
+            shifter_code_in_memory(False)
             hide_shifter_settings()
         End If
     End Sub
@@ -90,7 +93,7 @@ Public Class GixxerShifter
         Else
             C_shifter_activation.Checked = True
             read_shifter_settings()
-            'shifter_code_in_memory(True, shiftercodelenght)
+            'shifter_code_in_memory(True)
             If (ReadFlashWord(IDTAG) <> SHIFTER2VERSION) Then
                 MsgBox("Shifter code incompatible with this version, please reactivate the shifter on this map " & ReadFlashWord(IDTAG).ToString)
                 C_shifter_activation.Checked = False
@@ -133,8 +136,9 @@ Public Class GixxerShifter
 
         End If
     End Sub
-    Private Sub shifter_code_in_memory(ByVal method As Boolean, ByVal lenght As Integer)
+    Private Sub shifter_code_in_memory(ByVal method As Boolean)
         Dim i As Integer
+        Dim length As Integer
         Dim fs As FileStream
         Dim path As String
         Dim b(1) As Byte
@@ -144,11 +148,13 @@ Public Class GixxerShifter
             ' K9
             '
             path = My.Application.Info.DirectoryPath & "\ecu.bin\shiftergixxerk9.bin"
+            length = shiftercodelenghtK9
         Else
             '
             ' K7-K8
             '
             path = My.Application.Info.DirectoryPath & "\ecu.bin\gixxershifter.bin"
+            length = shiftercodelenghtK7
         End If
 
 
@@ -174,14 +180,14 @@ Public Class GixxerShifter
 
             If ReadFlashWord(IDTAG) <> SHIFTER2VERSION Then
                 MsgBox("This shifter code is not compatible with this ECUeditor version !!! " & ReadFlashWord(IDTAG).ToString)
-                For i = 0 To lenght
+                For i = 0 To length - 1
                     WriteFlashByte(i + gixxer_shifter_ADJ, &HFF)
                 Next
                 Me.Close()
             End If
         Else
             ' reset the shifter code in memory back to &HFF. Remember that &HFF is the default value after EPROM erase
-            For i = 0 To lenght
+            For i = 0 To length - 1
                 WriteFlashByte(i + gixxer_shifter_ADJ, &HFF)
             Next
         End If
